@@ -17,7 +17,7 @@
 Edge_ORA <- function(DEMGI, background = NULL, pathway, pAdjMethod = "BH", pvalueCutoff = 0.05, minSize = NULL, maxSize = NULL){
   cat("\n  Start Edge-ORA analysis ...\n")
 
-  if (is.null(DEMGI)) {
+  if (is.null(DEMGI) || length(DEMGI) == 0) {
     stop("A valid character vector contains the differential expressed MGI must be entered!")
   }
 
@@ -39,7 +39,7 @@ Edge_ORA <- function(DEMGI, background = NULL, pathway, pAdjMethod = "BH", pvalu
         paste(DEMGI[!DEMGI %in% background], collapse = " "),
         "\n Those miRNAs are deleted. \n", sep = " ")
     DEMGI <- DEMGI[DEMGI %in% background]
-    if (is.null(DEMGI)) {
+    if (length(DEMGI) == 0) {
       stop("No valid DEMGI input from background list!")
     }
   }

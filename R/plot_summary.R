@@ -74,7 +74,7 @@ plot_positive_rate <- function(summary, fill_col){# plot_path
   n_path <- summary$n_pathway[1]
   x_range <- range(as.numeric(factor(summary$method)))
   y_range <- range(summary$positive_rate, na.rm = TRUE)
-  ratio <- diff(x_range) / diff(y_range)
+  ratio <- if (diff(y_range) == 0) 1 else diff(x_range) / diff(y_range)
 
   summary$method <- factor(summary$method, levels = unique(summary$method))
   fill_col <- fill_col[names(fill_col) %in% methods]
@@ -232,17 +232,21 @@ plot_overlap_ht <- function(enrich){
                aes(color = Value),
                shape = 15, size = 8) + #
     geom_tile(color = "black", linewidth = 0.5, linetype = 1, fill = NA) +
-    scale_color_gradientn(
-      colours = c("#F7FCF0", "#CCE8C5", "#A8DDB5", "#4EB3D3", "#084081"),
-      values = scales::rescale(c(
-        min(unique(subset(df, Type %in% c("Lower", "Diag"))$Value)),
-        quantile(unique(subset(df, Type %in% c("Lower", "Diag"))$Value), 0.25),
-        median(unique(subset(df, Type %in% c("Lower", "Diag"))$Value)),
-        quantile(unique(subset(df, Type %in% c("Lower", "Diag"))$Value), 0.75),
-        max(unique(subset(df, Type %in% c("Lower", "Diag"))$Value))
-      ))#,
-      # name = "Overlap Count"
-    ) +
+    {
+      lower_diag_vals <- unique(subset(df, Type %in% c("Lower", "Diag"))$Value)
+      if (length(lower_diag_vals) > 1) {
+        scale_color_gradientn(
+          colours = c("#F7FCF0", "#CCE8C5", "#A8DDB5", "#4EB3D3", "#084081"),
+          values = scales::rescale(c(
+            min(lower_diag_vals), quantile(lower_diag_vals, 0.25),
+            median(lower_diag_vals), quantile(lower_diag_vals, 0.75),
+            max(lower_diag_vals)
+          ))
+        )
+      } else {
+        scale_color_gradientn(colours = c("#F7FCF0", "#084081"))
+      }
+    } +
     geom_text(
       data = subset(df, !is.na(text)),
       aes(label = text),

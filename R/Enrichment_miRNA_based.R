@@ -16,7 +16,7 @@
 MiR_ORA <- function(DEmiR, background = NULL, pathway, pAdjMethod = "BH", pvalueCutoff = 0.05, minSize = NULL, maxSize = NULL){
   cat("\n  Start MiR-ORA analysis ...\n")
 
-  if (is.null(DEmiR)) {
+  if (is.null(DEmiR) || length(DEmiR) == 0) {
     stop("A valid character vector contains the differential expressed miRNAs must be entered!")
   }
 
@@ -37,8 +37,8 @@ MiR_ORA <- function(DEmiR, background = NULL, pathway, pAdjMethod = "BH", pvalue
         "miRNAs are not included in the background. Those are: \n",
         paste(DEmiR[!DEmiR %in% background], collapse = " "),
         "\n Those miRNAs are deleted. \n", sep = " ")
-    DEMiR <- DEmiR[DEmiR %in% background]
-    if (is.null(DEmiR)) {
+    DEmiR <- DEmiR[DEmiR %in% background]
+    if (length(DEmiR) == 0) {
       stop("No valid DEmiR input from background list!")
     }
   }

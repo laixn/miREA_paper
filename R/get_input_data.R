@@ -272,12 +272,12 @@ get_data <- function(methods, mir_DEdata, gene_DEdata = NULL,
     result[["data"]] <- dict
 
     if (any(DE_method %in% methods)){
-      data <- dict[
+      sel <- dict[
         cor < 0 & corPadj < 0.05 &
           abs(mirLogFC) > 1 & mirPadj < 0.05 &
-          abs(geneLogFC) > 1 & genePadj < 0.05,
-        paste0(miRNA, ":", gene)
+          abs(geneLogFC) > 1 & genePadj < 0.05
       ]
+      data <- if (nrow(sel) > 0) paste0(sel$miRNA, ":", sel$gene) else character(0)
       # data <- paste0(data$miRNA, ":", data$gene)
       for (sub_method in intersect(DE_method, methods)){
         result[[sub_method]] <- data
@@ -300,7 +300,7 @@ get_data <- function(methods, mir_DEdata, gene_DEdata = NULL,
         strength = cor * normratio,
         MGI = paste0(miRNA, ":", gene)
       )]
-      setorder(dict, strength)
+      data.table::setorder(dict, strength)
       dict <- unique(dict, by = "MGI")
 
       if ("Edge_Score1D" %in% methods) {

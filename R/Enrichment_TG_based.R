@@ -17,7 +17,7 @@
 TG_ORA <- function(TG, background = NULL, pathway, pAdjMethod = "BH", pvalueCutoff = 0.05, minSize = NULL, maxSize = NULL){
   cat("\n  Start TG-ORA analysis ...\n")
 
-  if (is.null(TG)) {
+  if (is.null(TG) || length(TG) == 0) {
     stop("A valid character vector contains the differential expressed genes must be entered!")
   }
 
