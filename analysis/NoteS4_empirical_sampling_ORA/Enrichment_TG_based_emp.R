@@ -41,8 +41,8 @@
 #' @param maxSize The maximum gene set sizes allowed for analysis, filtering out pathways
 #'        with number of member genes more than the maxSize threshold.
 #' @param iter Number of permutations for the empirical null. Default iter is 1000 -- same
-#'        name/default as the `iter` parameter already used by Edge_2Ddist/Edge_Topology/
-#'        Edge_Network in miREA() (code/github/R/miREA.R), not a new naming convention.
+#'        name/default as the `iter` parameter already used by Edge_Score2D/Edge_Topology/
+#'        Edge_Network in miREA() (R/miREA.R), not a new naming convention.
 #' @param replace Whether miRNA resampling is done with replacement. Default TRUE, faithful
 #'        to miRNet's shipped GetRandomMirTargetGenes() (`sample(mirs, qSize, replace=TRUE)`)
 #'        -- this is what was bit-exact validated against a live miRNetR run earlier this
