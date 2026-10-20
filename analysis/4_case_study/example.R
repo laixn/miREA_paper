@@ -3,7 +3,7 @@
 # stage 0. Load miREA functions and packages
 
 # stage 1. Prepare raw data, and initial parameters.
-### In this example, you only need to specify [cancer] to load raw data from raw_data/cancer_data, and specify [path_name] to select one pathway to study.
+### In this example, you only need to specify [cancer] to load raw data from data/raw_data/cancer_data, and specify [path_name] to select a pathway collection.
 ### Please read R/global_variable.R for default parameters.
 ### You could also prepare your own data as the inputs of get_all_input_data().
 
@@ -14,21 +14,21 @@
 ### In this example, the result list will be saved at 'results/[path_name]/[cancer]/RData/result.RData'
 
 # stage 4. summary.
-### In this example, this stage generate: (1) a csv file at results/[path_name]/[cancer]/[cancer]_[path_name]_summary.csv to summarize methods' results.
+### In this example, this stage generate: (1) a csv file at results/[path_name]/[cancer]/[cancer]_[path_name]_result.csv to summarize methods' results.
 ###                                       (2) a list at results/[path_name]/[cancer]/RData/enrich.RData to showcase enriched pathways for different methods.
 ###                                       (3) csv files at results/[path_name]/[cancer]/result that include enrichment results for all selected methods.
 
 # stage 5. visualization, where the plots are saved at results/[path_name]/[cancer]/plot/.
 ### (1) Run plot_summary() to generate summary.pdf and pvalue_density.pdf.
-### (2) Run plot_heatmap() to generate heatmap_[method].pdf for each specified method.
-### (3) Run plot_heatmap_sankey() to generate heatmap_sankey_[method].pdf for each specified method.
+### (2) Run plot_heatmap() to generate heatmap_[method].pdf for edge-based methods with more than one significant pathways.
+### (3) Run plot_heatmap_sankey() to generate heatmap_sankey_[method].pdf for edge-based methods with more than one significant pathways.
 
 
 # Outputs:
 # 1. data/input_data/[path_name]/[cancer]_[path_name]_input_data.RData
 # 2. results/[path_name]/[cancer]/ directory which includes enrichment analysis results and plots for all selected methods.
 
-setwd("/scratch/project_2011179/code/miREA/") # change your own directory here
+setwd("[path to miREA_paper]") # change your own directory here
 
 # 0. Load miREA functions and packages ----
 load("function.RData")
@@ -67,6 +67,9 @@ maxSize = NULL
 pAdjMethod = "BH"
 penrichCutoff = 0.05
 iter = 1000
+method_col <- c("TG_ORA" = "#97D7F2", "TG_Score" = "#07AEE3", "MiR_ORA" = "#B3D49D", "MiR_Score" = "#35B257",
+                                          "Edge_ORA" = "#EDC194", "Edge_Score1D" = "#F09137", "Edge_Score2D" = "#626FB3",
+                                          "Edge_Topology" = "#EAA5C2","Edge_Network" = "#FA8072")
 
 pathway_path <- paste0("results/", path_name, "/")
 cancer_path <- paste0(pathway_path, cancer,"/")
@@ -74,6 +77,7 @@ plot_path <- paste0(cancer_path, "plot/")
 rdata_path <- paste0(cancer_path, "RData/")
 result_path <- paste0(cancer_path,"result/")
 
+if (!dir.exists("results/")) {dir.create("results/")}
 if (!dir.exists(pathway_path)) {dir.create(pathway_path)}
 if (!dir.exists(cancer_path)) {dir.create(cancer_path)}
 if (!dir.exists(plot_path)) {dir.create(plot_path)}
@@ -89,9 +93,7 @@ if (exists("cancer") & exists("path_name")){
 }
 
 cat("Step 1. Get all input data prepared.\n")
-if (!dir.exists("data/input_data/")){
-  dir.exists("data/input_data/")
-}
+dir.create(file.path("data/input_data", path_name), recursive = TRUE, showWarnings = FALSE)
 input_loc <- paste0("data/input_data/", path_name, "/", cancer, "_", path_name, "_input_data.RData")
 if (file.exists(input_loc)){
   load(input_loc)
@@ -130,7 +132,7 @@ if ("MiR" %in% names(input_data$pathway)){
 if ("background_MGI" %in% names(input_data)){
   background[["Edge"]] <- unique(paste0(input_data$background_MGI$miRNA, ":", input_data$background_MGI$gene))
 }
-result <- miREA(methods = methods, input_data = input_data, background = background, minSize = NULL, maxSize = NULL,
+result <- miREA(methods = methods, input_data = input_data, background = background, minSize = minSize, maxSize = maxSize,
                 pvalueType = list(TG = "std", MiR = "std", Edge = "neg"), pAdjMethod = pAdjMethod, pvalueCutoff = pvalueCutoff,
                 iter = iter, ncores = ncores)
 save(result, file = paste0(rdata_path, "result.RData"))
@@ -178,17 +180,11 @@ save(enrich, file = paste0(rdata_path,  "enrich.RData"))
 ##### 5. Visualization ----
 cat("Step 4. Visualization...\n")
 cat("\n  === Start time:", format(Sys.time(), "%Y-%m-%d %H:%M:%S"), "===\n")
-summary_plot <- plot_summary(result = result, penrichCutoff = 0.05, plot_path,
-                             fill_col = c("TG_ORA" = "#97D7F2", "TG_Score" = "#07AEE3", "MiR_ORA" = "#B3D49D", "MiR_Score" = "#35B257",
-                                          "Edge_ORA" = "#EDC194", "Edge_Score1D" = "#F09137", "Edge_Score2D" = "#626FB3",
-                                          "Edge_Topology" = "#EAA5C2","Edge_Network" = "#FA8072"))
+summary_plot <- plot_summary(result = result, penrichCutoff = penrichCutoff, plot_path,
+                             fill_col = method_col)
 
-
-# background <- unique(paste0(input_data$background_MGI$miRNA, ":", input_data$background_MGI$gene))
-for (method in methods[grepl("Edge", methods)]){
+for (method in names(result$result)[grepl("^Edge_", names(result$result))]) {
   cat("    Heatmap plot for", method, ":\n")
-  temp_result <- result
-  temp_result$result <- result$result[method]
   if (length(enrich[[method]]) > 1){
 
     ht_plot <- plot_heatmap(method = method, result = result, input_data = input_data, n_mir_heatmap = 10, n_pathway = 10,
