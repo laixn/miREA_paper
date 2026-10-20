@@ -20,80 +20,32 @@ miREA is designed to address the intrinsic many-to-many regulatory interactions 
 ---
 
 ## Usage
-miREA is implemented in R. You can find load all required R packages by ```source("R/lib.R")```. 
-Our results were generated with the following R package versions:
-* dplyr (1.14), stringr (1.5.1), conflicted (1.2.0), clusterProfiler (4.14.6), miRBaseConverter (1.34.0), igraph (2.1.4), V8 (6.0.1), data.table (1.16.4), Matrix (1.7.2), parallel (4.4.2), reticulate (1.40.0), ComplexHeatmap (2.22.0), grid (4.4.2), circlize (0.4.16), patchwork (1.3.0), scales (1.3.0), tibble (3.2.1), ggalluvial (0.12.5), ggplot2 (3.5.1), ggnewscale (0.5.0), reshape2 (1.4.4)
+miREA is implemented in R.
 
-A Python environment with `numpy` and `scipy` is also required for correlation computation in ```get_input_data.R```; it is requested via `reticulate::py_require()` and, with reticulate (>= 1.40.0), is provisioned automatically.
+To simplify installation and dependency management, we are preparing a Bioconductor package. The latest development version is available at [miREA](https://github.com/laixn/miREA). For installation and current usage, please refer to that repository.
 
-Please follow the following steps to run miREA for enrichment analysis:
+This repository (`miREA_paper`) contains the code used for the manuscript analyses. Some function names and interfaces differ from those in the latest package but the underlying algorithms remain unchanged.
 
-*Please refer to ```analysis/4_case_study/example.R``` as an example for cancer hallmarks enrichment based on bladder urothelial carcinoma data across all miREA methods.*
+For a complete workflow covering all supported enrichment methods, see [`analysis/4_case_study/example.R`](analysis/4_case_study/example.R). This script uses BLCA data and cancer hallmark gene sets to demonstrate data loading, input data preparation, enrichment analysis, result export, and visualization.
 
-*Please refer to ```tutorial/``` for more detailed per-method enrichment analysis implementations.*
+For detailed examples of individual methods, see [`tutorial/`](tutorial/).
 
-1. Load all functions in R/ and library packages needed.
-   ```r
-   setwd("[directory of miREA]") # set working directory
-   load("function.RData") # it contains all functions included in the R/. You could also source .R files you need in the R/.
-   source("R/lib.R")
-   ```
-2. Prepare raw data that will be used as input for getting miREA input data (see details at ```get_all_input_data()``` function).
-   ```r
-   # example
-   # We support 4 node-based methods and 5 edge-based methods in total.
-   # Please select the most appropriate method(s) by considering both your dataset characteristics and the method performance reported in Figure 3 of the manuscript.
-   # The Edge_Topology method is excluded here due to its excessive computational time.
-   
-   methods <- setdiff(default.method_list, "Edge_Topology")
-   
-   pathway <- read.csv("data/raw_data/pathway/hallmark/hallmark_gene.csv", header = TRUE)
-   load("data/raw_data/background/background_MGI.RData") # You can specify your own background_MGI here, if any.
-   background_GGI = NULL # You can specify your own background_GGI here, if any. Otherwise, specify GGI_source to implement default one.
-   GGI_source = "Omnipath" # Supported: Omnipath, Reactome
+Before running the script:
+- Update `setwd()` to your local `miREA_paper` directory.
+- Ensure that the required data and R packages are available. The required R packages are listed and can be loaded by `source("R/lib.R")`.
+- Correlation computation in `get_input_data.R` also requires a Python environment with `numpy` and `scipy`. These dependencies are declared via `reticulate::py_require()` and can be provisioned automatically by reticulate (>= 1.40.0) when using its managed Python environment.
 
-   # gene/miR differential expression analysis results: mir_DEdata and gene_DEdata
-   cancer <- "BLCA"
-   scoreFun = "rank"
-   mir_DEdata <- read.csv(paste0("data/raw_data/cancer_data/DEmiR/", cancer, "_DEmiR.csv"))
-   gene_DEdata <- read.csv(paste0("data/raw_data/cancer_data/DEG/", cancer, "_DEG.csv"))
-   mir_DEdata <- mir_DEdata %>% select(miRNA, log2FoldChange, stat, padj)
-   gene_DEdata <- gene_DEdata %>% select(gene, log2FoldChange, stat, padj)
-
-   # [gene/miR, samples] expression matrix: gene_mat and mir_mat are used for correlation analysis
-   gene_mat <- read.csv(paste0("data/raw_data/cancer_data/paired/", cancer, "_gene_TP.csv"), header = TRUE, check.names = FALSE)
-   mir_mat <- read.csv(paste0("data/raw_data/cancer_data/paired/", cancer, "_mir_TP.csv"), header = TRUE, check.names = FALSE)
-   
-   ```
-3. **Generate input data**: run ```get_all_input_data()``` to generate *a list named input_data*, which is required as input for miREA.
-   ```r
-   input_data <- get_all_input_data(methods, pathway, mir_DEdata, gene_DEdata, background_MGI, background_GGI, GGI_source, gene_mat, mir_mat, scoreFun)
-   ```
-4. **Enrichment analysis**: run ```miREA()``` to conduct enrichment analysis under predefined methods, which returns to *a list named result*, containing enrichment results for all selected methods.
-   ```r
-   background <- list()
-   if ("TG" %in% names(input_data$pathway)){ background[["TG"]] <- unique(input_data$pathway$TG$gene) }
-   if ("MiR" %in% names(input_data$pathway)){ background[["MiR"]] <- unique(input_data$pathway$MiR$miRNA) }
-   if ("background_MGI" %in% names(input_data)){ background[["Edge"]] <- unique(paste0(input_data$background_MGI$miRNA, ":", input_data$background_MGI$gene)) }
-   result <- miREA(methods, input_data, background, minSize, maxSize, pvalueType, pAdjMethod, pvalueCutoff, iter, ncores)
-   ```
-5. **Visualization**: run ```plot_summary()```, ```plot_heatmap()```, ```plot_heatmap_sankey()``` to get PDF plots, which will be saved at plot_path you specified.
-   ```r
-   plot_path <- "[directory to save the plots]"
-   summary_plot <- plot_summary(result, penrichCutoff, plot_path, fill_col)
-   ht_plot <- plot_heatmap(method, result, input_data, n_mir_heatmap, n_pathway, plot_path, penrichCutoff, height, width, gene_annot, mir_annot, annot_color)
-   ht_sankey_plot <- plot_heatmap_sankey(method, result, input_data, n_mir_heatmap, n_mir_sankey, n_pathway, plot_path, penrichCutoff, height, width, sankey_prop, gene_annot, mir_annot, annot_color)
-   ```
+Please adjust the analysis parameters as needed. For example, `example.R` includes `Edge_Topology`, which can be computationally intensive. To exclude it, replace the `methods` in the script with `methods <- setdiff(default.method_list, "Edge_Topology")`.
 
 ---
 
 ## Output
 
-miREA returns results containing:
+The workflow generates:
 
-* a list named input_data for the input data of miREA.
-* a list named result for the enrichment result, including parameters, valid methods, time for different methods, and results containing a dataframe for each approach.
-* visualization pdf plots for methods comparison, and heatmap-sankey plot for each approach to discovery miRNA-gene-pathway regulatory mechanisms.
+- `input_data`: prepared inputs for enrichment analysis.
+- `result`: enrichment results for all selected methods, together with parameters and running times. 
+- PDF plots for methods comparison, and heatmap-sankey plot for each approach to discovery miRNA-gene-pathway regulatory mechanisms.
 
 All raw data, processed data, and original results for the various cancer types and pathway sets have been deposited at [![Static Badge](https://img.shields.io/badge/ZENODO-grey)](https://zenodo.org/records/18803209).
 
@@ -123,7 +75,7 @@ miREA/
 
 ├── results/           # enrichment results (only include BLCA for example)
 
-├── analysis/          # codes, results, and plots generated for analysis
+├── analysis/          # codes, results, and plots generated for analysis in the manuscript
   ├── 2.1_positive_benchmark 
   ├── 2.2_negative_benchmark 
   ├── 2.3_distinguish_ability
@@ -132,7 +84,11 @@ miREA/
   ├── 2.6_data_source 
   ├── 2.7_time_test
   ├── 3_methods_performance_summary
-  └── 4_case_study
+  ├── 4_case_study
+  ├── NoteS4_empirical_sampling_ORA
+  └── NoteS5_miRTarBase_analysis
+
+├── tutorial/           # per-method enrichment analysis tutorials
 
 └── README.md
 ```
