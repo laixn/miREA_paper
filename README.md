@@ -105,9 +105,10 @@ Submitted (2026).
 @article{Zhang_miREA_2026,
   title={miREA: a network-based tool for microRNA-oriented enrichment analysis},
   author={Zhesi Zhang, Xin Lai},
-  journal={bioRxiv},
-  doi={10.64898/2026.02.27.708509},
-  year={2026}}
+  journal={PLoS Computational Biology, Accepted},
+  Preprint={bioRxiv: 10.64898/2026.02.27.708509},
+  year={2026}
+}
 ```
 ---
 ©[Lai Lab](https://sites.google.com/view/lai-lab) - This code is available under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0) license.
